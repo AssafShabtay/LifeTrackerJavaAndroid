@@ -79,7 +79,7 @@ public class ActivityMergeManager {
 
     boolean attemptMergeWithLastCompletedStill(Long currentStillTrackingId, Date startTime, Location currentLocation,  StillLocation lastStill) {
 
-        if (lastStill != null) {
+        if (lastStill != null && mayResume(lastStill.getEndTimeDate())) {
             boolean shouldMerge = false;
 
             // if the last still is close enough, merge
@@ -137,7 +137,7 @@ public class ActivityMergeManager {
         return false;
     }
     boolean attemptMergeWithLastCompletedStillEnd(Long id, Location currentLocation,  StillLocation lastStill) {
-        if (lastStill != null && lastStill.getLat() != null && lastStill.getLng() != null && currentLocation != null) {
+        if (lastStill != null && mayResume(lastStill.getEndTimeDate()) && lastStill.getLat() != null && lastStill.getLng() != null && currentLocation != null) {
             float distance = distanceInMeters(currentLocation.getLatitude(), currentLocation.getLongitude(), lastStill.getLat(), lastStill.getLng());
             if (distance < DISTANCE_THRESHOLD_FOR_STILL_MERGE_METERS) { // meter threshold for merging
                 // merge with last still
@@ -154,6 +154,11 @@ public class ActivityMergeManager {
     }
 
 
+    private boolean mayResume(Date end) {
+        long pause = com.trace.memory.engine.MediaLibrary.settings(locationService).getLong("paused_at", 0);
+        return pause == 0 || (end != null && end.getTime() > pause);
+    }
+
     Long attemptMergeWithOngoingMovement(String activityName) {
         // Check for an ongoing activity of the same type
         MovementActivity activeMovement = dao.getActiveMovementActivityByType(activityName);
@@ -169,7 +174,7 @@ public class ActivityMergeManager {
     Long attemptMergeWithLastCompletedMovement(String activityName, Date startTime) {
         // Check if a similar activity ended recently, if so, merge
         MovementActivity lastMovement = dao.getLastCompletedMovementActivity(activityName);
-        if (lastMovement != null && lastMovement.getEndTimeDate() != null) {
+        if (lastMovement != null && lastMovement.getEndTimeDate() != null && mayResume(lastMovement.getEndTimeDate())) {
             long gapMs = startTime.getTime() - lastMovement.getEndTimeDate().getTime();
             if (gapMs >= -20000 && gapMs < 180000) { // 3 minute threshold, allowing for small overlaps/jitter
                 String msg = "DB Update: Resuming recent " + activityName + " activity " + lastMovement.getId() + " (gap: " + (gapMs/1000) + "s)";
@@ -188,7 +193,7 @@ public class ActivityMergeManager {
     boolean attemptMergeFalseMovementWithLastCompletedStill(long id, MovementActivity movement, Location currentLocation, Date endTime) {
         StillLocation lastStill = dao.getLastCompletedStillLocation();
 
-        if (lastStill != null) {
+        if (lastStill != null && mayResume(lastStill.getEndTimeDate())) {
             boolean shouldMerge = false;
 
             // If the last still is close enough, merge

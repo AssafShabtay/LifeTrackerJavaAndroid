@@ -9,6 +9,10 @@ secrets {
     propertiesFileName = "secrets.properties"
     defaultPropertiesFileName = "local.defaults.properties"
 }
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "com.trace"
     compileSdk = 36
@@ -23,6 +27,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     }
+
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
 
     lint {
         disable += "SetTextI18n"
@@ -54,12 +60,8 @@ android {
 }
 
 dependencies {
-    implementation("com.google.firebase:firebase-ai")
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-storage")
-    implementation("com.google.firebase:firebase-appcheck-debug")
     implementation(platform("com.google.firebase:firebase-bom:34.16.0"))
-    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-ai")
     implementation("androidx.work:work-runtime:2.9.1")
     implementation(libs.appcompat)
     implementation(libs.material)

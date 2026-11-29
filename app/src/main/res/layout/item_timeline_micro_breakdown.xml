@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_bottom_sheet"
-    android:backgroundTint="@color/outline_variant"
+    android:backgroundTint="@color/journal_wash"
     android:orientation="vertical"
     android:layout_marginTop="8dp"
     android:padding="12dp">
@@ -23,8 +23,8 @@
             android:layout_toStartOf="@+id/tvBreakdownPercent"
             android:layout_marginEnd="8dp"
             android:layout_centerVertical="true"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
-            android:textColor="?attr/colorOnSurface"
+            android:textAppearance="@style/JournalBody"
+            android:textColor="@color/journal_ink"
             android:textStyle="bold"
             android:text="Phone Usage Breakdown" />
 
@@ -34,8 +34,9 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textAppearance="@style/JournalBody"
+            android:textSize="12sp"
+            android:textColor="@color/journal_muted"
             tools:text="28m · 45% of visit" />
     </RelativeLayout>
 
@@ -45,8 +46,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="8dp"
-        app:indicatorColor="?attr/colorPrimary"
-        app:trackColor="?attr/colorSurface"
+        app:indicatorColor="@color/journal_moss"
+        app:trackColor="@color/journal_paper"
         app:trackCornerRadius="3dp"
         app:trackThickness="4dp"
         tools:progress="45" />
@@ -64,8 +65,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:paddingVertical="4dp"
-        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/JournalBody"
+        android:textSize="12sp"
+        android:textColor="@color/journal_muted"
         android:visibility="gone"
         android:text="No app usage recorded during this time" />
 

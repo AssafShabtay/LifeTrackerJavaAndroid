@@ -45,7 +45,7 @@ public class HomeFragment extends Fragment {
     private ActivityDao dao;
     private com.trace.data.db.SleepDao sleepDao;
 
-    private TimelineAdapter timelineAdapter;;
+    private TimelineAdapter timelineAdapter;
 
     private MapManager mapManager;
     private CalendarManager calendarManager;
@@ -119,6 +119,13 @@ public class HomeFragment extends Fragment {
         calendarManager = new CalendarManager(view, date -> {
             loadHomeData(date);
         }, app.getBackgroundWriteExecutor());
+
+        if (getArguments() != null && getArguments().containsKey("day")) {
+            long day = getArguments().getLong("day");
+            if (day > 0) {
+                calendarManager.setSelectedDate(new Date(day));
+            }
+        }
 
         // ----------------- initialize timeline --------------------
         timelineAdapter = new TimelineAdapter(item -> {

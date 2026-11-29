@@ -1,0 +1,12 @@
+<resources>
+    <color name="journal_paper">#FBF8F1</color>
+    <color name="journal_surface">#FFFCF7</color>
+    <color name="journal_ink">#272B24</color>
+    <color name="journal_muted">#605F53</color>
+    <color name="journal_accent">#744C36</color>
+    <color name="journal_wash">#F0E9DD</color>
+    <color name="journal_line">#D8D0C2</color>
+    <color name="journal_on_accent">#FFFFFF</color>
+    <color name="journal_moss">#4D664F</color>
+    <color name="journal_art">#BEA17E</color>
+</resources>

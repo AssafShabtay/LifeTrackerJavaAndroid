@@ -22,7 +22,7 @@ public class SleepReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (intent == null) return;
+        if (intent == null || !com.trace.memory.engine.CaptureControl.sleep(context)) return;
 
         if (SleepSegmentEvent.hasEvents(intent)) {
             List<SleepSegmentEvent> sleepSegmentEvents = SleepSegmentEvent.extractEvents(intent);

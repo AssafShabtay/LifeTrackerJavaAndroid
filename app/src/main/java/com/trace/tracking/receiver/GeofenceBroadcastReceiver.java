@@ -22,6 +22,7 @@ public class GeofenceBroadcastReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
 
+        if (!com.trace.memory.engine.CaptureControl.canReceive(context)) return;
         GeofencingEvent geofencingEvent = GeofencingEvent.fromIntent(intent);
         if (geofencingEvent == null || geofencingEvent.hasError()) {
             Log.e(TAG, "geofence error or null event");
@@ -44,10 +45,10 @@ public class GeofenceBroadcastReceiver extends BroadcastReceiver {
         serviceIntent.putExtra(EXTRA_GEOFENCE_ID, geofenceId);
         serviceIntent.putExtra(EXTRA_TRANSITION_TYPE, transitionType);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent);
-        } else {
-            context.startService(serviceIntent);
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Android deferred background capture", e);
         }
     }
 }

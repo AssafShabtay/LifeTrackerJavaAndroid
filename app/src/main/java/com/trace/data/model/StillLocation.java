@@ -19,7 +19,7 @@ import com.trace.util.Logger;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
-@Entity(tableName = "still_locations",
+@Entity(tableName = "still_locations", indices = @androidx.room.Index("startTimeDate"),
         foreignKeys = @ForeignKey(
                 entity = Place.class,
                 parentColumns = "id",

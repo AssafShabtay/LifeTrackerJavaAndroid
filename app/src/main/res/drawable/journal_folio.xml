@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="320dp" android:height="115dp" android:viewportWidth="320" android:viewportHeight="115">
+    <path android:fillColor="@color/journal_wash" android:pathData="M0,0h320v115h-320z"/>
+    <path android:strokeColor="@color/journal_art" android:strokeWidth="0.8" android:fillColor="@android:color/transparent" android:pathData="M-8,85 C24,86 38,65 58,65 S90,82 111,70 M-5,91 C24,92 39,74 59,72 S90,88 114,77 M-4,97 C28,98 43,80 62,79 S94,92 119,85 M223,72 C247,59 251,54 270,57 S304,73 329,56 M225,79 C251,65 254,61 271,63 S310,80 329,63 M225,87 C253,74 255,68 272,70 S311,87 329,71"/>
+    <path android:fillColor="@color/journal_art" android:fillAlpha="0.38" android:pathData="M101,26 L196,14 L207,88 L112,101z"/>
+    <path android:fillColor="@color/journal_surface" android:strokeColor="@color/journal_art" android:strokeWidth="1" android:pathData="M113,17 L214,27 L207,98 L106,87z"/>
+    <path android:fillColor="@color/journal_wash" android:pathData="M122,27 L204,35 L200,76 L118,68z"/>
+    <path android:fillColor="@color/journal_art" android:fillAlpha=".65" android:pathData="M118,68 C139,62 145,41 157,47 S177,72 192,62 L201,59 L200,76z"/>
+    <path android:fillColor="@color/journal_moss" android:fillAlpha=".8" android:pathData="M118,68 C135,56 149,61 162,64 S185,53 202,50 L200,76z"/>
+    <path android:fillColor="@color/journal_art" android:pathData="M173,39a5,5 0,1 0,0.1 0z"/>
+    <path android:strokeColor="@color/journal_art" android:strokeWidth="1" android:pathData="M120,78l36,4 M120,81l19,2"/>
+</vector>

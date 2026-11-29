@@ -5,10 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
-    app:cardCornerRadius="12dp"
+    app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/outline_variant"
-    app:strokeWidth="0dp">
+    app:cardBackgroundColor="@color/journal_wash"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/journal_line">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,7 +27,7 @@
                 android:layout_height="16dp"
                 android:layout_centerVertical="true"
                 android:src="@drawable/ic_still"
-                app:tint="@color/activity_stop" />
+                app:tint="@color/journal_accent" />
 
             <TextView
                 android:id="@+id/stopTitle"
@@ -38,7 +39,7 @@
                 android:layout_marginEnd="8dp"
                 android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="@color/activity_stop"
+                android:textColor="@color/journal_ink"
                 tools:text="Starbucks" />
 
             <TextView
@@ -46,8 +47,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/journal_moss"
                 android:textSize="12sp"
+                android:textStyle="bold"
                 tools:text="5m" />
         </RelativeLayout>
 
@@ -56,7 +58,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textColor="@color/journal_accent"
             android:textSize="12sp"
             android:visibility="visible"
             tools:text="Category" />
@@ -67,7 +69,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
             android:layout_marginTop="4dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textColor="@color/journal_muted"
             android:textSize="12sp"
             tools:text="123 Main St, Anytown, USA" />
 
@@ -84,7 +86,7 @@
                 android:layout_toStartOf="@id/btnLabelStop"
                 android:layout_marginStart="24dp"
                 android:layout_centerVertical="true"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/journal_muted"
                 android:textSize="11sp"
                 tools:text="12:10 PM — 12:15 PM" />
 
@@ -102,10 +104,14 @@
                 android:paddingVertical="0dp"
                 android:text="Edit"
                 android:textSize="11sp"
+                android:textColor="@color/journal_accent"
+                app:backgroundTint="@color/journal_surface"
+                app:cornerRadius="10dp"
                 app:icon="@android:drawable/ic_menu_edit"
                 app:iconGravity="textStart"
                 app:iconPadding="2dp"
-                app:iconSize="12dp" />
+                app:iconSize="12dp"
+                app:iconTint="@color/journal_accent" />
         </RelativeLayout>
 
         <!-- Usage Badge chip for nested stop -->
@@ -126,15 +132,16 @@
                 android:layout_width="14dp"
                 android:layout_height="14dp"
                 android:src="@drawable/ic_phone_android"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:tint="@color/journal_muted" />
 
             <TextView
                 android:id="@+id/tvUsageBadgeText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/JournalBody"
+                android:textSize="11sp"
+                android:textColor="@color/journal_muted"
                 tools:text="5m (100%)" />
 
             <ImageView
@@ -143,7 +150,7 @@
                 android:layout_height="14dp"
                 android:layout_marginStart="2dp"
                 android:src="@drawable/ic_expand_more"
-                app:tint="?attr/colorOnSurfaceVariant" />
+                app:tint="@color/journal_muted" />
         </LinearLayout>
 
         <!-- Micro-breakdown container for nested stop -->

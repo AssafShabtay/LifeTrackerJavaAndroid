@@ -1,0 +1,44 @@
+<resources>
+    <dimen name="journal_margin">22dp</dimen>
+    <dimen name="journal_gap">12dp</dimen>
+    <style name="Theme.TraceJournal" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/journal_accent</item>
+        <item name="colorOnPrimary">@color/journal_on_accent</item>
+        <item name="colorPrimaryContainer">@color/journal_wash</item>
+        <item name="colorOnPrimaryContainer">@color/journal_ink</item>
+        <item name="colorSecondary">@color/journal_moss</item>
+        <item name="colorSurface">@color/journal_surface</item>
+        <item name="colorOnSurface">@color/journal_ink</item>
+        <item name="colorOnSurfaceVariant">@color/journal_muted</item>
+        <item name="colorOutline">@color/journal_line</item>
+        <item name="android:windowBackground">@color/journal_paper</item>
+        <item name="android:colorBackground">@color/journal_paper</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/journal_paper</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="JournalDisplay" parent="@android:style/TextAppearance">
+        <item name="android:fontFamily">serif</item><item name="android:textSize">40sp</item>
+        <item name="android:textColor">@color/journal_ink</item><item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="JournalTitle" parent="JournalDisplay"><item name="android:textSize">26sp</item></style>
+    <style name="JournalBody" parent="@android:style/TextAppearance">
+        <item name="android:textSize">15sp</item><item name="android:textColor">@color/journal_muted</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="JournalKicker" parent="JournalBody">
+        <item name="android:fontFamily">sans-serif-medium</item><item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">true</item><item name="android:letterSpacing">0.13</item>
+        <item name="android:textColor">@color/journal_accent</item>
+    </style>
+    <style name="JournalButton" parent="Widget.Material3.Button">
+        <item name="cornerRadius">14dp</item><item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item><item name="android:textSize">15sp</item>
+    </style>
+    <style name="JournalField" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item><item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/journal_ink</item><item name="android:textColorHint">@color/journal_muted</item>
+    </style>
+</resources>

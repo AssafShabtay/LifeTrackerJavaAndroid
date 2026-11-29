@@ -9,7 +9,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
-@Entity(tableName = "movement_activities")
+@Entity(tableName = "movement_activities", indices = @androidx.room.Index("startTimeDate"))
 public class MovementActivity implements TimelineItem {
     @PrimaryKey(autoGenerate = true)
     private long id;

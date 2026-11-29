@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/journal_window"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/journal_paper">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/journal_tab_host"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/journal_line" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/journal_navigation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/journal_paper"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@null"
+            app:itemHorizontalTranslationEnabled="false"
+            app:itemIconSize="22dp"
+            app:itemIconTint="@color/journal_nav_tint"
+            app:itemTextColor="@color/journal_nav_tint"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/journal_destinations" />
+    </LinearLayout>
+
+    <include layout="@layout/permission_blocker" />
+
+</FrameLayout>

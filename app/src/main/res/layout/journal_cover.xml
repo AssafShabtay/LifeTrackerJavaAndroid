@@ -1,0 +1,1 @@
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/jr_photo" android:layout_width="match_parent" android:layout_height="240dp" android:layout_marginTop="12dp" android:scaleType="centerCrop" android:background="@drawable/journal_wash" android:clipToOutline="true" android:contentDescription="Cover photograph"/>

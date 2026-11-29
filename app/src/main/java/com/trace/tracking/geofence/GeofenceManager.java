@@ -33,6 +33,7 @@ public class GeofenceManager {
     }
 
     public void addGeofence(String requestId, double lat, double lng, float radius) {
+        if (com.trace.memory.engine.PrivatePlaces.contains(context, lat, lng) || !com.trace.memory.engine.CaptureControl.background(context)) return;
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             ErrorLogger.logError(context, TAG, "Fine location permission not granted, cannot add geofence.");
             return;
@@ -56,6 +57,11 @@ public class GeofenceManager {
         geofencingClient.addGeofences(request, getGeofencePendingIntent())
                 .addOnSuccessListener(aVoid -> Logger.saveLog(context, "Geofence added: " + requestId))
                 .addOnFailureListener(e -> ErrorLogger.logError(context, TAG, "Failed to add geofence: " + requestId, e));
+    }
+
+    public void removeAll() {
+        try { geofencingClient.removeGeofences(getGeofencePendingIntent()); }
+        catch (SecurityException ignored) { /* Permission was revoked while the service was running. */ }
     }
 
     private PendingIntent getGeofencePendingIntent() {

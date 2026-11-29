@@ -1,0 +1,9 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:fillViewport="false"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="6dp" android:paddingBottom="8dp">
+    <EditText android:id="@+id/jf_title" style="@style/JournalField" android:inputType="textCapSentences" android:maxLines="2" android:hint="Title"/>
+    <EditText android:id="@+id/jf_body" style="@style/JournalField" android:inputType="textCapSentences|textMultiLine" android:gravity="top" android:minLines="2" android:maxLines="6" android:hint="Personal note"/>
+    <EditText android:id="@+id/jf_place" style="@style/JournalField" android:inputType="textCapWords" android:hint="Destination" android:visibility="gone"/>
+    <Button android:id="@+id/jf_start" android:layout_width="match_parent" android:layout_height="wrap_content" style="?attr/materialButtonOutlinedStyle" android:textAllCaps="false"/>
+    <Button android:id="@+id/jf_end" android:layout_width="match_parent" android:layout_height="wrap_content" style="?attr/materialButtonOutlinedStyle" android:textAllCaps="false"/>
+    <Button android:id="@+id/jf_association" android:layout_width="match_parent" android:layout_height="wrap_content" style="?attr/materialButtonOutlinedStyle" android:textAllCaps="false"/>
+    <TextView android:id="@+id/jf_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/JournalBody" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+</LinearLayout></ScrollView>

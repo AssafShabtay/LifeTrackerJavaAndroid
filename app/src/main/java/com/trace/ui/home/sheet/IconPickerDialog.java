@@ -167,7 +167,6 @@ public class IconPickerDialog extends DialogFragment {
 
     private void setupIconRecycler() {
         recyclerIcons.setLayoutManager(new GridLayoutManager(getContext(), 7));
-        recyclerIcons.setHasFixedSize(true);
         showIcons();
     }
 

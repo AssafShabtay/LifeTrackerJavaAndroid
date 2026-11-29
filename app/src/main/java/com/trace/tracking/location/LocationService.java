@@ -56,6 +56,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.trace.BuildConfig;
+import com.trace.memory.engine.CaptureControl;
+import com.trace.memory.engine.PrivatePlaces;
+import com.trace.tracking.receiver.GeofenceBroadcastReceiver;
 
 public class LocationService extends Service {
 
@@ -63,6 +66,19 @@ public class LocationService extends Service {
     static volatile Long currentStillTrackingId = null;
     static final Map<Integer, Long> currentMovementTrackingIds = new ConcurrentHashMap<>(); // is a list because of the possibly of that android thinks two activities are ongoing
     private static volatile boolean isInitializing = false;
+
+    private volatile boolean acceptingEvents;
+    public static java.util.Set<Long> activeRecordIds(boolean movement) {
+        if (movement) return new java.util.HashSet<>(currentMovementTrackingIds.values());
+        Long visit = currentStillTrackingId;
+        return visit == null ? java.util.Collections.emptySet() : java.util.Collections.singleton(visit);
+    }
+
+    public static void clearSessionIds() {
+        currentStillTrackingId = null;
+        currentMovementTrackingIds.clear();
+        currentActivityType = DetectedActivity.UNKNOWN;
+    }
 
     private ActivityDao dao;
     private PlaceDao placeDao;
@@ -99,6 +115,7 @@ public class LocationService extends Service {
     public void onCreate() {
 
         super.onCreate();
+        if (!com.trace.memory.engine.CaptureControl.enabled(this)) { stopSelf(); return; }
         app = (TraceApp) getApplication();
         FusedLocationProviderClient fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         ActivityDatabase db = ActivityDatabase.getDatabase(getApplicationContext());
@@ -106,30 +123,23 @@ public class LocationService extends Service {
         placeDao = db.placeDao();
         geofenceManager = new GeofenceManager(this);
 
-        if (!Places.isInitialized()) {
-            Places.initializeWithNewPlacesApiEnabled(getApplicationContext(), BuildConfig.GOOGLE_API_KEY);
+        if (com.trace.memory.engine.MediaLibrary.settings(this).getBoolean("online_places", false)) {
+            if (!Places.isInitialized()) Places.initializeWithNewPlacesApiEnabled(this, BuildConfig.GOOGLE_API_KEY);
+            placesClient = Places.createClient(this);
         }
-        placesClient = Places.createClient(this);
         geofenceUtilsManager = new GeofenceUtilsManager(placeDao, this, placesClient, geofenceManager);
 
         locationProvider = new LocationProvider(this, fusedLocationClient, dao, app.getBackgroundWriteExecutor(), geofenceUtilsManager, this);
         activityMergeManager = new ActivityMergeManager(dao, this, locationProvider);
         createNotificationChannel();
 
-        ActivityTransitionManager.registerActivityTransitions(this);
-        
-        try {
-            ActivityRecognition.getClient(this).requestSleepSegmentUpdates(
-                    getSleepReceiverPendingIntent(),
-                    com.google.android.gms.location.SleepSegmentRequest.getDefaultSleepSegmentRequest()
-            );
-            Logger.saveLog(this, "Sleep segment updates requested");
-        } catch (SecurityException e) {
-            ErrorLogger.logError(this, TAG, "SecurityException requesting sleep updates", e);
-        }
+        if (!promoteToForeground()) return;
+        acceptingEvents = true;
+        refreshSources();
 
 
         app.getBackgroundWriteExecutor().execute(() -> {
+            if (!acceptingEvents || !CaptureControl.enabled(this)) return;
             // Recover previous activity state after restart in background thread
 
             // Recover still activity
@@ -172,6 +182,17 @@ public class LocationService extends Service {
         });
     }
 
+    private void refreshSources() {
+        if (CaptureControl.motion(this)) ActivityTransitionManager.registerActivityTransitions(this);
+        else ActivityTransitionManager.unregisterActivityTransitions(this);
+        try {
+            if (CaptureControl.sleep(this)) {
+                ActivityRecognition.getClient(this).requestSleepSegmentUpdates(getSleepReceiverPendingIntent(),
+                        com.google.android.gms.location.SleepSegmentRequest.getDefaultSleepSegmentRequest());
+            } else ActivityRecognition.getClient(this).removeSleepSegmentUpdates(getSleepReceiverPendingIntent());
+        } catch (SecurityException e) { Log.w(TAG, "Activity permission is unavailable", e); }
+    }
+
     private void syncGeofences() {
         // initializing all geofence points, and in geofence manager android watches out if the boundaries are crossed
         List<Place> places = placeDao.getAllPlaces();
@@ -184,6 +205,10 @@ public class LocationService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        acceptingEvents = false;
+        CaptureControl.status(false);
+        if (locationProvider == null) return;
+        if (!CaptureControl.enabled(this)) geofenceManager.removeAll();
         Logger.saveLog(this, "LocationService onDestroy");
         locationProvider.stopRouteUpdates();
         locationProvider.stopFrequentStillLocationUpdates();
@@ -203,11 +228,24 @@ public class LocationService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-            startForeground();
+            if (!com.trace.memory.engine.CaptureControl.enabled(this)) { stopSelf(); return START_NOT_STICKY; }
+            if (!acceptingEvents) { stopSelf(); return START_NOT_STICKY; }
             // Handles when intents are sent( activity is recognized or geofence is triggered)
             if (intent != null) {
                 String action = intent.getAction();
-                if (ActivityTransitionReceiver.ACTION_ACTIVITY_UPDATE.equals(action)) { // checks if the intent came from activity recognition
+                if ("com.trace.REFRESH_SOURCES".equals(action)) {
+                    refreshSources();
+                    app.getBackgroundWriteExecutor().execute(() -> {
+                        if (!CaptureControl.motion(this) && !currentMovementTrackingIds.isEmpty()) {
+                            Date now = new Date();
+                            for (Long id : currentMovementTrackingIds.values()) dao.endMovementActivity(id, null, null, now);
+                            currentMovementTrackingIds.clear();
+                            locationProvider.stopRouteUpdates();
+                            startStillTracking(now);
+                        }
+                        syncGeofences();
+                    });
+                } else if (ActivityTransitionReceiver.ACTION_ACTIVITY_UPDATE.equals(action) && CaptureControl.motion(this)) { // checks if the intent came from activity recognition
                     // Extracts the activity data
                     int activityType = intent.getIntExtra(ActivityTransitionReceiver.EXTRA_ACTIVITY_TYPE, DetectedActivity.UNKNOWN);
                     int transitionType = intent.getIntExtra(ActivityTransitionReceiver.EXTRA_TRANSITION_TYPE, -1);
@@ -216,19 +254,18 @@ public class LocationService extends Service {
                     app.getBackgroundWriteExecutor().execute(() -> {
                         handleActivityUpdate(activityType, transitionType, timestampMs);
                     });
-               //} else if (GeofenceBroadcastReceiver.ACTION_GEOFENCE_UPDATE.equals(action)) { // checks if the intent came from geofence
-               //    // Extracts the geofence data
-               //    String geofenceId = intent.getStringExtra(GeofenceBroadcastReceiver.EXTRA_GEOFENCE_ID);
-               //    int transitionType = intent.getIntExtra(GeofenceBroadcastReceiver.EXTRA_TRANSITION_TYPE, -1);
-               //    // calling handleGeofenceUpdate in background
-               //    app.getBackgroundWriteExecutor().execute(() -> handleGeofenceUpdate(geofenceId, transitionType));
-//
+                } else if (GeofenceBroadcastReceiver.ACTION_GEOFENCE_UPDATE.equals(action) && CaptureControl.background(this)) {
+                    String id = intent.getStringExtra(GeofenceBroadcastReceiver.EXTRA_GEOFENCE_ID);
+                    int transition = intent.getIntExtra(GeofenceBroadcastReceiver.EXTRA_TRANSITION_TYPE, -1);
+                    if (id != null && id.matches("place_[0-9]{1,18}"))
+                        app.getBackgroundWriteExecutor().execute(() -> handleGeofenceUpdate(id, transition));
                 }
             }
         return START_STICKY;
     }
 
     private void handleGeofenceUpdate(String geofenceId, int transitionType) {
+        if (!acceptingEvents || !CaptureControl.background(this)) return;
         Date now = new Date();
 
         if (transitionType == Geofence.GEOFENCE_TRANSITION_ENTER || transitionType == Geofence.GEOFENCE_TRANSITION_DWELL) {
@@ -236,7 +273,7 @@ public class LocationService extends Service {
                 // updates the active still with the geofence data
                 long placeId = Long.parseLong(geofenceId.replace("place_", ""));
                 Place place = placeDao.getPlaceById(placeId);
-                if (place != null) {
+                if (place != null && !PrivatePlaces.contains(this, place.getLat(), place.getLng())) {
                     if (currentStillTrackingId != null) {
                         updateActiveStillWithPlace(place);
                         return;
@@ -297,7 +334,7 @@ public class LocationService extends Service {
 
         try {
 
-            if (activityType == DetectedActivity.UNKNOWN) return;
+            if (!acceptingEvents || !CaptureControl.motion(this) || activityType == DetectedActivity.UNKNOWN) return;
 
             Date eventTime = new Date(timestampMs);
             Logger.saveLog(this, "1");
@@ -365,6 +402,7 @@ public class LocationService extends Service {
 
         Location currentLocation = locationProvider.getLocationOnceBlocking();
 
+        if (!acceptingEvents || !CaptureControl.enabled(this) || locationProvider.excludedFix()) return;
         // MERGE CHECK - check if possible to merge with ongoing activity
         if (activityMergeManager.attemptMergeWithOngoingStill(currentStillTrackingId, startTime,  currentLocation, geofenceUtilsManager)) {
             return;
@@ -397,7 +435,9 @@ public class LocationService extends Service {
                                               : "(no location)");
             
             Logger.saveLog(this, msg);
+            if (!acceptingEvents || !CaptureControl.enabled(this)) return;
             currentStillTrackingId = dao.insertStillLocation(still);
+            if (currentLocation == null) locationProvider.startFrequentStillLocationUpdates();
 
         } catch (Exception e) {
             ErrorLogger.logError(this, TAG, "Error", e);
@@ -502,7 +542,7 @@ public class LocationService extends Service {
     }
 
     private void startMovementTracking(int activityType, Date startTime) {
-        if (currentMovementTrackingIds.containsKey(activityType)) return;
+        if (!acceptingEvents || !CaptureControl.motion(this) || currentMovementTrackingIds.containsKey(activityType)) return;
 
         String activityName = getActivityName(activityType);
 
@@ -522,6 +562,7 @@ public class LocationService extends Service {
         }
 
         Location currentLocation = locationProvider.getLocationOnceBlocking();
+        if (!acceptingEvents || !CaptureControl.motion(this)) return;
         MovementActivity movement = new MovementActivity();
         movement.setActivityTypeName(activityName);
         if(currentLocation != null) movement.setStartLat(currentLocation.getLatitude()); else movement.setStartLat(null);
@@ -621,7 +662,7 @@ public class LocationService extends Service {
         currentActivityType = activityType;
         updateNotificationSafe();
     }
-    private void startForeground() {
+    private boolean promoteToForeground() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -629,7 +670,7 @@ public class LocationService extends Service {
                 Intent permIntent = new Intent("com.trace.PERMISSION_REVOKED").setPackage(getPackageName());
                 sendBroadcast(permIntent);
                 stopSelf();
-                return;
+                return false;
             }
             }
         Notification notification = buildNotification();
@@ -639,6 +680,8 @@ public class LocationService extends Service {
             } else {
                 startForeground(NOTIFICATION_ID, notification);
             }
+            CaptureControl.status(true);
+            return true;
         } catch (SecurityException e) {
             ErrorLogger.logError(this, TAG, "Error", e);
             Log.e(TAG, "Permissions revoked. Cannot start foreground service.", e);
@@ -648,7 +691,9 @@ public class LocationService extends Service {
         } catch (Throwable e) {
             ErrorLogger.logError(this, TAG, "Error", e);
             Log.e(TAG, "Error starting foreground service: " + e.getMessage(), e);
+            stopSelf();
         }
+        return false;
     }
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
@@ -674,7 +719,7 @@ public class LocationService extends Service {
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, openAppIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Timeline Tracker")
+                .setContentTitle("Trace · Automatic capture")
                 .setContentText(contentText)
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setContentIntent(pendingIntent)

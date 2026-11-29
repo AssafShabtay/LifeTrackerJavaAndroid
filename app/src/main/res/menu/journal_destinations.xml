@@ -1,0 +1,6 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/journal_today" android:icon="@drawable/journal_today" android:title="Today" />
+    <item android:id="@+id/journal_timeline" android:icon="@drawable/journal_timeline" android:title="Timeline" />
+    <item android:id="@+id/journal_explore" android:icon="@drawable/journal_explore" android:title="Explore" />
+    <item android:id="@+id/journal_you" android:icon="@drawable/journal_you" android:title="You" />
+</menu>

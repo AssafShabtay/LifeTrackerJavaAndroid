@@ -50,6 +50,9 @@ public class LocationProvider {
     private volatile boolean isRequestingStillLocationUpdates = false;
     private static final long LINGER_TIME_THRESHOLD_MS = 10 * 60 * 1000;
 
+    private volatile boolean excludedFix;
+    boolean excludedFix() { return excludedFix; }
+
     private Location anchorLocation = null;
     private long anchorLocationTime = 0;
     private final LocationService locationService;
@@ -83,7 +86,7 @@ public class LocationProvider {
             public void onLocationResult(@NonNull LocationResult locationResult) {
 
                 Location currentLocation = locationResult.getLastLocation();
-                if (currentLocation != null) {
+                if (com.trace.memory.engine.PrivatePlaces.allowed(context, currentLocation)) {
                     long currentTime = currentLocation.getTime();
 
                     // Initialize the anchor point
@@ -126,6 +129,7 @@ public class LocationProvider {
                 databaseWriteExecutor.execute(() -> {
                     // Insert the route point
                     for (Location location : locationResult.getLocations()) {
+                        if (!com.trace.memory.engine.PrivatePlaces.allowed(context, location)) continue;
                         for (Long movementId : LocationService.currentMovementTrackingIds.values()) {
                             RoutePoint point = new RoutePoint();
                             point.setMovementActivityId(movementId);
@@ -177,8 +181,10 @@ public class LocationProvider {
             public void onLocationResult(@NonNull LocationResult locationResult) {
                 databaseWriteExecutor.execute(() -> {
                     for (Location location : locationResult.getLocations()) {
-                        if (location.hasAccuracy() && location.getAccuracy() <= STILL_RADIUS_THRESHOLD) {
-                            StillLocation still = dao.getStillLocationById(LocationService.currentStillTrackingId);
+                        if (!com.trace.memory.engine.PrivatePlaces.allowed(context, location)) continue;
+                        Long stillId = LocationService.currentStillTrackingId;
+                        if (stillId != null && location.hasAccuracy() && location.getAccuracy() <= STILL_RADIUS_THRESHOLD) {
+                            StillLocation still = dao.getStillLocationById(stillId);
                             if (still != null && (still.getLat() == null || still.getLng() == null)) {
                                 still.setLat(location.getLatitude());
                                 still.setLng(location.getLongitude());
@@ -247,7 +253,8 @@ public class LocationProvider {
             }
         }
 
-        return loc;
+        excludedFix = loc != null && com.trace.memory.engine.PrivatePlaces.contains(context, loc.getLatitude(), loc.getLongitude());
+        return !excludedFix && com.trace.memory.engine.CaptureControl.enabled(context) ? loc : null;
     }
 
     @WorkerThread

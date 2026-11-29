@@ -125,7 +125,7 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
                 stillHolder.itemAddress.setText(still.getPlaceAddress());
                 stillHolder.itemAddress.setVisibility(View.VISIBLE);
             } else {
-                stillHolder.itemAddress.setVisibility(View.GONE); // Hide address if no address
+                stillHolder.itemAddress.setVisibility(View.GONE);
             }
 
             // Category
@@ -149,11 +149,11 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
             }
             stillHolder.itemIcon.setImageResource(iconXml);
 
-            // Apply colors
+            // Colors
             int stillColor = getStillColor(still, stillHolder.itemView.getContext());
-            stillHolder.itemTitle.setTextColor(stillColor);
+            stillHolder.itemTitle.setTextColor(ContextCompat.getColor(stillHolder.itemView.getContext(), R.color.journal_ink));
             stillHolder.itemIcon.setColorFilter(stillColor);
-            stillHolder.iconContainer.setCardBackgroundColor(stillColor & 0x20FFFFFF);
+            stillHolder.iconContainer.setCardBackgroundColor((stillColor & 0x20FFFFFF) | 0x15000000);
 
             // The dot on the left line
             if (stillHolder.lineDot.getBackground() != null) {
@@ -185,6 +185,7 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
             SleepViewHolder sleepHolder = (SleepViewHolder) holder;
 
             sleepHolder.itemTitle.setText("Sleeping");
+            sleepHolder.itemTitle.setTextColor(ContextCompat.getColor(sleepHolder.itemView.getContext(), R.color.journal_ink));
             sleepHolder.itemAddress.setVisibility(View.GONE);
             sleepHolder.itemCategory.setVisibility(View.GONE);
 
@@ -194,12 +195,11 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
 
             sleepHolder.itemDuration.setText(UiFormatters.duration(sleep.getStartTimeDate(), sleep.getEndTimeDate()));
 
-            // colors and icon
-            int sleepColor = ContextCompat.getColor(sleepHolder.itemView.getContext(), R.color.purple);
-            sleepHolder.itemTitle.setTextColor(sleepColor);
+            // Colors and icon
+            int sleepColor = ContextCompat.getColor(sleepHolder.itemView.getContext(), R.color.journal_accent);
             sleepHolder.itemIcon.setImageResource(R.drawable.hotel);
             sleepHolder.itemIcon.setColorFilter(sleepColor);
-            sleepHolder.iconContainer.setCardBackgroundColor(sleepColor & 0x20FFFFFF);
+            sleepHolder.iconContainer.setCardBackgroundColor(ContextCompat.getColor(sleepHolder.itemView.getContext(), R.color.journal_wash));
 
             if (sleepHolder.lineDot.getBackground() != null) {
                 DrawableCompat.setTint(sleepHolder.lineDot.getBackground().mutate(), sleepColor);
@@ -221,6 +221,7 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
             String type = "Movement";
             if (movement.getActivityTypeName() != null) type = movement.getActivityTypeName();
             movementHolder.itemTitle.setText(type);
+            movementHolder.itemTitle.setTextColor(ContextCompat.getColor(movementHolder.itemView.getContext(), R.color.journal_ink));
 
             // Time range and duration
             movementHolder.itemTimeRange.setText(UiFormatters.timeOnly(movement.getStartTimeDate()) + " — " +
@@ -240,7 +241,7 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
             }
             movementHolder.itemIcon.setImageResource(iconRes);
             movementHolder.itemIcon.setColorFilter(movementColor);
-            movementHolder.iconContainer.setCardBackgroundColor(movementColor & 0x20FFFFFF);
+            movementHolder.iconContainer.setCardBackgroundColor((movementColor & 0x20FFFFFF) | 0x15000000);
 
             movementHolder.editBtn.setOnClickListener(v -> {
                 if (editButtonClickListener != null) editButtonClickListener.onMovementEditButtonClick(movement);
@@ -308,7 +309,7 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
                     }
                     stopIcon.setImageResource(stopIconXml);
 
-                    //Color
+                    // Color
                     int stopColor = getStillColor(stop, stopView.getContext());
                     stopTitle.setTextColor(stopColor);
                     stopIcon.setColorFilter(stopColor);

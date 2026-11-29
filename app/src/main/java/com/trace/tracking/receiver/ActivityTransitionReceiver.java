@@ -25,6 +25,7 @@ public class ActivityTransitionReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (!com.trace.memory.engine.CaptureControl.motion(context)) return;
         String msg = "onReceive: Activity transitions broadcast received";
         Logger.saveLog(context, msg);
 

@@ -40,6 +40,7 @@ public class GeofenceUtilsManager {
 
 
     public void findPlaceAndUpdateStill(Location currentLocation, StillLocation still) {
+        if (!com.trace.memory.engine.PrivatePlaces.allowed(context, currentLocation)) return;
         Place nearby = findNearbyPlace(currentLocation.getLatitude(), currentLocation.getLongitude());
         if (nearby != null) {
             // Use geofence data
@@ -51,9 +52,15 @@ public class GeofenceUtilsManager {
             still.setLat(nearby.getLat());
             still.setLng(nearby.getLng());
             still.setColor(nearby.getColor());
-        } else {
-            // Otherwise, use Google places
+        } else if (placesClient != null && com.trace.memory.engine.MediaLibrary.settings(context).getBoolean("online_places", false)) {
             detectGooglePlace(still, currentLocation);
+        } else {
+            Place local = new Place();
+            local.setLat(currentLocation.getLatitude());
+            local.setLng(currentLocation.getLongitude());
+            long id = placeDao.insertPlace(local);
+            still.setPlaceId(id);
+            geofenceManager.addGeofence("place_" + id, local.getLat(), local.getLng(), 75f);
         }
     }
 
@@ -65,10 +72,7 @@ public class GeofenceUtilsManager {
         try {
             List<com.google.android.libraries.places.api.model.Place.Field> placeFields =
                     Arrays.asList(
-                            com.google.android.libraries.places.api.model.Place.Field.DISPLAY_NAME,
-                            com.google.android.libraries.places.api.model.Place.Field.ID,
-                            com.google.android.libraries.places.api.model.Place.Field.TYPES,
-                            com.google.android.libraries.places.api.model.Place.Field.FORMATTED_ADDRESS);
+                            com.google.android.libraries.places.api.model.Place.Field.ID);
 
             // Define a 50-meter circular search area around the user's current location
             CircularBounds circle = CircularBounds.newInstance(
@@ -90,17 +94,13 @@ public class GeofenceUtilsManager {
                 com.google.android.libraries.places.api.model.Place googlePlace = response.getPlaces().get(0);
 
                 Place newPlace = new Place();
-                newPlace.setName(googlePlace.getDisplayName());
-                newPlace.setAddress(googlePlace.getFormattedAddress());
+                // Keep only the provider's place ID with the device-observed coordinates.
 
                     newPlace.setLat(location.getLatitude()); // Fallback to current location if Google Place doesn't have LatLng
                     newPlace.setLng(location.getLongitude());
 
 
-                if (googlePlace.getPlaceTypes() != null && !googlePlace.getPlaceTypes().isEmpty()) {
-                    newPlace.setIcon(googlePlace.getPlaceTypes().get(0));
-                    newPlace.setCategory(googlePlace.getPlaceTypes().get(0)); // Assuming category is the first type
-                }
+                if (!com.trace.memory.engine.PrivatePlaces.allowed(context, location)) return;
                 newPlace.setGeofencePlaceId(googlePlace.getId());
                 long newPlaceId = placeDao.insertPlace(newPlace);
                 newPlace.setId(newPlaceId);
@@ -131,7 +131,7 @@ public class GeofenceUtilsManager {
         List<Place> places = placeDao.getAllPlaces();
         for (Place p : places) {
             float dist = distanceInMeters(lat, lng, p.getLat(), p.getLng());
-            if (dist < 75f) {
+            if (dist < 75f && !com.trace.memory.engine.PrivatePlaces.contains(context, p.getLat(), p.getLng())) {
                 return p;
             }
         }

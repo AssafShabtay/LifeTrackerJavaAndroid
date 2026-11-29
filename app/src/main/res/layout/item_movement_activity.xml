@@ -16,7 +16,7 @@
         android:layout_width="2dp"
         android:layout_height="match_parent"
         android:layout_marginStart="23dp"
-        android:background="@color/timeline_line" />
+        android:background="@color/journal_line" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,7 +24,7 @@
         android:orientation="horizontal"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingVertical="12dp">
+        android:paddingVertical="10dp">
 
         <!-- Timeline Node (Diamond/Icon for movement) -->
         <FrameLayout
@@ -45,19 +45,18 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-
+            android:layout_marginTop="4dp"
             android:layout_marginEnd="8dp"
-
-            app:cardCornerRadius="20dp"
-            app:cardElevation="3dp"
-            app:cardBackgroundColor="?attr/colorSurface"
+            android:layout_marginBottom="8dp"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/journal_surface"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/outline_variant"
+            app:strokeColor="@color/journal_line"
             android:clickable="false"
             android:focusable="false"
             android:duplicateParentState="true"
-            android:foreground="?attr/selectableItemBackground"
-            app:rippleColor="@color/primary_container">
+            android:foreground="?attr/selectableItemBackground">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -77,14 +76,14 @@
                         android:layout_centerVertical="true"
                         app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
-                        app:cardBackgroundColor="?attr/colorSecondaryContainer">
+                        app:cardBackgroundColor="@color/journal_wash">
 
                         <ImageView
                             android:id="@+id/itemIcon"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="center"
-                            app:tint="?attr/colorOnSecondaryContainer"
+                            app:tint="@color/journal_ink"
                             tools:src="@drawable/ic_walk" />
                     </androidx.cardview.widget.CardView>
 
@@ -98,7 +97,7 @@
                         android:layout_marginStart="12dp"
                         android:textStyle="bold"
                         android:textSize="16sp"
-                        android:textColor="?attr/colorOnSurface"
+                        android:textColor="@color/journal_ink"
                         tools:text="Walking" />
 
                     <TextView
@@ -107,7 +106,7 @@
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
-                        android:textColor="#8FA389"
+                        android:textColor="@color/journal_moss"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         tools:text="15m" />
@@ -131,15 +130,16 @@
                         android:layout_width="14dp"
                         android:layout_height="14dp"
                         android:src="@drawable/ic_phone_android"
-                        app:tint="?attr/colorOnSurfaceVariant" />
+                        app:tint="@color/journal_muted" />
 
                     <TextView
                         android:id="@+id/tvUsageBadgeText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:textAppearance="@style/TextAppearance.Material3.LabelSmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textAppearance="@style/JournalBody"
+                        android:textSize="11sp"
+                        android:textColor="@color/journal_muted"
                         tools:text="5m (33%)" />
 
                     <ImageView
@@ -148,7 +148,7 @@
                         android:layout_height="14dp"
                         android:layout_marginStart="2dp"
                         android:src="@drawable/ic_expand_more"
-                        app:tint="?attr/colorOnSurfaceVariant" />
+                        app:tint="@color/journal_muted" />
                 </LinearLayout>
 
                 <!-- Micro-breakdown container for movement -->
@@ -158,12 +158,11 @@
                     android:layout_height="wrap_content"
                     android:visibility="gone" />
 
-
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginVertical="12dp"
-                    android:background="@color/outline_variant" />
+                    android:background="@color/journal_line" />
 
                 <RelativeLayout
                     android:layout_width="match_parent"
@@ -176,7 +175,7 @@
                         android:layout_alignParentStart="true"
                         android:layout_toStartOf="@id/editBtn"
                         android:layout_centerVertical="true"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textColor="@color/journal_muted"
                         android:textSize="12sp"
                         tools:text="2:53 AM — 4:53 AM" />
 
@@ -196,12 +195,17 @@
 
                         android:text="Edit"
                         android:textSize="11sp"
+                        android:textColor="@color/journal_accent"
+                        app:backgroundTint="@color/journal_wash"
+                        app:cornerRadius="12dp"
 
                         app:icon="@android:drawable/ic_menu_edit"
                         app:iconSize="14dp"
                         app:iconGravity="textStart"
-                        app:iconPadding="4dp" />
+                        app:iconPadding="4dp"
+                        app:iconTint="@color/journal_accent" />
                 </RelativeLayout>
+
                 <!-- Container for Nested Stops -->
                 <LinearLayout
                     android:id="@+id/stopsContainer"

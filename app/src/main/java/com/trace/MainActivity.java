@@ -1,71 +1,52 @@
 package com.trace;
 
 import android.Manifest;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.VideoView;
-
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
-
-import com.trace.util.ErrorLogger;
-import com.trace.util.Logger;
-import com.trace.util.PermissionManager;
-import com.trace.tracking.usage.UsageStatsHelper;
-import com.trace.ui.home.HomeFragment;
-import com.trace.ui.settings.SettingsFragment;
-import com.trace.ui.statistics.StatisticsFragment;
-import com.trace.tracking.location.LocationService;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.Lifecycle;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.card.MaterialCardView;
-
-import java.util.Date;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.appcheck.FirebaseAppCheck;
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory;
-
+import com.trace.tracking.usage.UsageStatsHelper;
+import com.trace.ui.journal.JournalTab;
+import com.trace.util.PermissionManager;
+import java.util.Date;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int[] TABS = {R.id.journal_today, R.id.journal_timeline, R.id.journal_explore, R.id.journal_you};
+    private static final String[] PAGES = {"today", "timeline", "explore", "you"};
+    private BottomNavigationView navigation;
+    private int selected;
+    private OnBackPressedCallback homeBack;
 
-    private static final String TAG = "MainActivity";
     private PermissionManager permissionManager;
-    private String[] foregroundPermissions;
     private boolean isShowingRationaleDialog = false;
 
     private View permissionBlocker;
-    private Button permissionAction;
-    private Button permissionSkip;
-    private TextView permissionSubtitle;
-
-    private HomeFragment homeFragment = new HomeFragment();
-    private StatisticsFragment statisticsFragment = new StatisticsFragment();
-    private SettingsFragment settingsFragment = new SettingsFragment();
-    private Fragment activeFragment = homeFragment;
     private LinearProgressIndicator permissionProgressBar;
-    private TextView permissionStepText, permissionTitle;
-    private MaterialCardView permissionIconCard, permissionVideoCard;
+    private TextView permissionStepText;
+    private TextView permissionTitle;
+    private TextView permissionSubtitle;
     private ImageView permissionIcon;
-    private VideoView permissionVideo;
-    private BottomNavigationView bottomNav;
-    private static final String PREFS_NAME = "MyPrefs";
-    private Date lastKnownDate = new Date();
+    private Button permissionSkip;
+    private Button permissionAction;
 
     private final ActivityResultLauncher<String[]> foregroundPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -77,37 +58,82 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
 
-                if (!isAllPermissionsGranted) {
-                    // avoid reopening the dialog
-                    if (!isShowingRationaleDialog) {
-                        handlePermissionDenied();
-                    }
+                if (!isAllPermissionsGranted && !isShowingRationaleDialog) {
+                    handlePermissionDenied();
                 }
-                refreshPermissionUi(permissionManager.hasAllPermissions());
+                refreshPermissionUi();
             });
+
+    @Override protected void onCreate(@Nullable Bundle state) {
+        // Old saved fragments belong to layout containers that predate the journal.
+        if (state != null && !state.containsKey("tab")) state = null;
+        super.onCreate(state);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        boolean light = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(light);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(light);
+        setContentView(R.layout.journal_activity);
+        View window = findViewById(R.id.journal_window);
+        ViewCompat.setOnApplyWindowInsetsListener(window, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        permissionManager = new PermissionManager(this);
+        permissionBlocker = findViewById(R.id.permission_blocker);
+        permissionProgressBar = findViewById(R.id.permission_progress_bar);
+        permissionStepText = findViewById(R.id.permission_step_text);
+        permissionTitle = findViewById(R.id.permission_title);
+        permissionSubtitle = findViewById(R.id.permission_subtitle);
+        permissionIcon = findViewById(R.id.permission_icon);
+        permissionSkip = findViewById(R.id.permission_skip);
+        permissionAction = findViewById(R.id.permission_action);
+
+        homeBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() {
+                JournalTab tab = currentTab();
+                if (tab != null && tab.getChildFragmentManager().popBackStackImmediate()) return;
+                navigation.setSelectedItemId(TABS[0]);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, homeBack);
+        navigation = findViewById(R.id.journal_navigation);
+        navigation.setOnItemSelectedListener(item -> {
+            for (int i = 0; i < TABS.length; i++) if (item.getItemId() == TABS[i]) {
+                select(i);
+                return true;
+            }
+            return false;
+        });
+        navigation.setOnItemReselectedListener(item -> {
+            JournalTab tab = currentTab();
+            if (tab != null) tab.getChildFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        });
+        selected = state == null ? 0 : Math.max(0, Math.min(state.getInt("tab"), TABS.length - 1));
+        select(selected);
+        navigation.getMenu().findItem(TABS[selected]).setChecked(true);
+
+        refreshPermissionUi();
+    }
 
     private void handlePermissionDenied() {
         if (permissionManager.shouldShowAnyPermissionRationale()) {
             isShowingRationaleDialog = true;
-
             permissionManager.showPermissionRationaleDialog(() -> {
-                // if allow is clicked
                 isShowingRationaleDialog = false;
                 requestPermissions();
             }, () -> {
-                // if decline is clicked
                 isShowingRationaleDialog = false;
-                // If user declines rationale, send them to settings
-                permissionManager.showGoToSettingsDialog(permissionManager::openAppSettings, () -> Logger.saveLog(this, TAG + ": Settings dialog cancelled from rationale cancel"));
+                permissionManager.showGoToSettingsDialog(permissionManager::openAppSettings, () -> {});
             });
         } else if (permissionManager.isAnyPermissionPermanentlyDenied()) {
-            // go to settings
-            permissionManager.showGoToSettingsDialog(permissionManager::openAppSettings, () -> Logger.saveLog(this, TAG + ": Settings dialog cancelled"));
+            permissionManager.showGoToSettingsDialog(permissionManager::openAppSettings, () -> {});
         }
     }
 
     public void requestPermissions() {
-        // check if foreground permissions are granted(everything but background location)
+        String[] foregroundPermissions = permissionManager.getRequiredPermissions();
         boolean hasForeground = true;
         for (String perm : foregroundPermissions) {
             if (!permissionManager.hasPermission(perm)) {
@@ -115,324 +141,137 @@ public class MainActivity extends AppCompatActivity {
                 break;
             }
         }
-
         if (!hasForeground) {
-            Logger.saveLog(this, TAG + ": Not all foreground permissions granted. Requesting foreground permissions.");
-            // if not all foreground permission are granted, request them
             foregroundPermissionLauncher.launch(foregroundPermissions);
         }
     }
 
-    @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        // applies themes before super
-        SharedPreferences preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        int currentMode = preferences.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_NO);
-        AppCompatDelegate.setDefaultNightMode(currentMode);
-        super.onCreate(savedInstanceState);
-
-        if (FirebaseApp.getApps(this).isEmpty()) {
-            FirebaseApp.initializeApp(this);
-        }
-
-        setContentView(R.layout.activity_main);
-
-        FirebaseAppCheck firebaseAppCheck = FirebaseAppCheck.getInstance();
-        firebaseAppCheck.installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-        );
-        permissionBlocker = findViewById(R.id.permission_blocker);
-        permissionAction = findViewById(R.id.permission_action);
-        permissionSkip = findViewById(R.id.permission_skip);
-        permissionSubtitle = findViewById(R.id.permission_subtitle);
-        permissionProgressBar = findViewById(R.id.permission_progress_bar);
-        permissionStepText = findViewById(R.id.permission_step_text);
-        permissionTitle = findViewById(R.id.permission_title);
-        permissionIconCard = findViewById(R.id.permission_icon_card);
-        permissionVideoCard = findViewById(R.id.permission_video_card);
-        permissionIcon = findViewById(R.id.permission_icon);
-        permissionVideo = findViewById(R.id.permission_video);
-
-        permissionManager = new PermissionManager(this);
-
-        foregroundPermissions = permissionManager.getRequiredPermissions();
-
-
-        bottomNav = findViewById(R.id.bottom_navigation);
-        bottomNav.setOnItemSelectedListener(navListener);
-
-        if (savedInstanceState == null) {
-            // Initial load: add new fragments
-            getSupportFragmentManager().beginTransaction().add(R.id.fragment_container, settingsFragment, "3").hide(settingsFragment).commit();
-            getSupportFragmentManager().beginTransaction().add(R.id.fragment_container, statisticsFragment, "2").hide(statisticsFragment).commit();
-            getSupportFragmentManager().beginTransaction().add(R.id.fragment_container, homeFragment, "1").commit();
-            activeFragment = homeFragment;
-        } else {
-            // Recreation (e.g., theme change): retrieve existing fragments
-            homeFragment = (HomeFragment) getSupportFragmentManager().findFragmentByTag("1");
-            if (homeFragment == null) homeFragment = new HomeFragment();
-
-            statisticsFragment = (StatisticsFragment) getSupportFragmentManager().findFragmentByTag("2");
-            if (statisticsFragment == null) statisticsFragment = new StatisticsFragment();
-
-            settingsFragment = (SettingsFragment) getSupportFragmentManager().findFragmentByTag("3");
-            if (settingsFragment == null) settingsFragment = new SettingsFragment();
-
-            // Pull the manually saved tab ID from the bundle, defaulting to nav_home
-            int selectedId = savedInstanceState.getInt("selected_nav_id", R.id.nav_home);
-
-            if (selectedId == R.id.nav_statistics) {
-                activeFragment = statisticsFragment;
-            } else if (selectedId == R.id.nav_settings) {
-                activeFragment = settingsFragment;
-            } else {
-                activeFragment = homeFragment;
-            }
-
-            // Ensure proper visibility: hide inactive fragments and show active fragment
-            getSupportFragmentManager().beginTransaction()
-                    .hide(homeFragment)
-                    .hide(statisticsFragment)
-                    .hide(settingsFragment)
-                    .show(activeFragment)
-                    .commit();
-        }
-
-        refreshPermissionUi(permissionManager.hasAllPermissions());
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        if (bottomNav != null) {
-            outState.putInt("selected_nav_id", bottomNav.getSelectedItemId());
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-
-        ContextCompat.registerReceiver(
-                this,
-                permissionRevokedReceiver,
-                new IntentFilter("com.trace.PERMISSION_REVOKED"),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-        );
-
-        IntentFilter dateFilter = new IntentFilter();
-        dateFilter.addAction(Intent.ACTION_DATE_CHANGED);
-        dateFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-        dateFilter.addAction(Intent.ACTION_TIME_CHANGED);
-        ContextCompat.registerReceiver(this, dateChangedReceiver, dateFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
-
-        Date now = new Date();
-        if (!isSameDay(now, lastKnownDate)) {
-            lastKnownDate = now;
-            navigateToDate(now);
-        }
-
-        // Refresh UI and ensure services are running if permissions are granted
-        boolean hasAllPerms = permissionManager.hasAllPermissions();
-        refreshPermissionUi(hasAllPerms);
-        if (hasAllPerms) {
-            startTrackingService();
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        unregisterReceiver(permissionRevokedReceiver);
-        unregisterReceiver(dateChangedReceiver);
-    }
-
-    private final BroadcastReceiver permissionRevokedReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if ("com.trace.PERMISSION_REVOKED".equals(intent.getAction())) {
-                refreshPermissionUi(permissionManager.hasAllPermissions());
-
-                new MaterialAlertDialogBuilder(MainActivity.this)
-                        .setTitle("Tracking Paused")
-                        .setMessage("Background location access was revoked. Please grant it in settings to resume timeline tracking.")
-                        .show();
-            }
-
-        }
-    };
-
-    private boolean isSameDay(Date d1, Date d2) {
-        if (d1 == null || d2 == null) return false;
-        java.util.Calendar cal1 = java.util.Calendar.getInstance();
-        cal1.setTime(d1);
-        java.util.Calendar cal2 = java.util.Calendar.getInstance();
-        cal2.setTime(d2);
-        return cal1.get(java.util.Calendar.YEAR) == cal2.get(java.util.Calendar.YEAR) &&
-               cal1.get(java.util.Calendar.DAY_OF_YEAR) == cal2.get(java.util.Calendar.DAY_OF_YEAR);
-    }
-
-    private final BroadcastReceiver dateChangedReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (Intent.ACTION_DATE_CHANGED.equals(action) ||
-                Intent.ACTION_TIMEZONE_CHANGED.equals(action) ||
-                Intent.ACTION_TIME_CHANGED.equals(action)) {
-
-                Date now = new Date();
-                if (!isSameDay(now, lastKnownDate)) {
-                    lastKnownDate = now;
-                    navigateToDate(now);
-                }
-            }
-        }
-    };
-
-    private final BottomNavigationView.OnItemSelectedListener navListener =
-            // the navigation bar listener
-            item -> {
-                int itemId = item.getItemId();
-                if (itemId == R.id.nav_home) {
-                    getSupportFragmentManager().beginTransaction().hide(activeFragment).show(homeFragment).commit();
-                    activeFragment = homeFragment;
-                } else if (itemId == R.id.nav_statistics) {
-                    getSupportFragmentManager().beginTransaction().hide(activeFragment).show(statisticsFragment).commit();
-                    activeFragment = statisticsFragment;
-                } else if (itemId == R.id.nav_settings) {
-                    getSupportFragmentManager().beginTransaction().hide(activeFragment).show(settingsFragment).commit();
-                    activeFragment = settingsFragment;
-                }
-                return true;
-            };
-
-
-    private void refreshPermissionUi(boolean hasPerms) {
-        Logger.saveLog(this, TAG + ": refreshPermissionUi called with hasPerms: " + hasPerms);
+    private void refreshPermissionUi() {
+        if (permissionBlocker == null) return;
+        boolean hasLocationAndSensors = permissionManager.hasAllPermissions();
         boolean hasUsageAccess = UsageStatsHelper.hasUsageAccessPermission(this) || permissionManager.isUsageAccessSkipped();
-        boolean isFullyGranted = hasPerms && hasUsageAccess;
+        boolean isFullyGranted = hasLocationAndSensors && hasUsageAccess;
 
         if (isFullyGranted) {
             permissionBlocker.setVisibility(View.GONE);
-            if (bottomNav != null) bottomNav.setVisibility(View.VISIBLE);
-            getSupportFragmentManager().beginTransaction().show(activeFragment).commit();
-            if (permissionVideo.isPlaying()) permissionVideo.stopPlayback();
+            if (navigation != null) navigation.setVisibility(View.VISIBLE);
+            com.trace.memory.engine.CaptureControl.start(this);
         } else {
             permissionBlocker.setVisibility(View.VISIBLE);
-            if (bottomNav != null) bottomNav.setVisibility(View.GONE);
-            getSupportFragmentManager().beginTransaction().hide(activeFragment).commit();
+            if (navigation != null) navigation.setVisibility(View.GONE);
 
             boolean permanent = permissionManager.isAnyPermissionPermanentlyDenied();
             if (permanent) {
-                // Handle permanently denied state
-                permissionVideoCard.setVisibility(View.GONE);
-                permissionIconCard.setVisibility(View.VISIBLE);
-                permissionIcon.setImageResource(android.R.drawable.ic_dialog_alert);
-
-                permissionTitle.setText("Permissions Denied");
-                permissionSubtitle.setText("Permissions were denied permanently. Please enable them in Settings to continue.");
-                permissionAction.setText("Open Settings");
-                permissionAction.setOnClickListener(v -> permissionManager.openAppSettings());
-                if (permissionSkip != null) {
-                    permissionSkip.setVisibility(View.GONE);
+                if (permissionProgressBar != null) permissionProgressBar.setVisibility(View.GONE);
+                if (permissionStepText != null) permissionStepText.setVisibility(View.GONE);
+                if (permissionTitle != null) permissionTitle.setText("Permissions Denied");
+                if (permissionSubtitle != null) permissionSubtitle.setText("Permissions were denied permanently. Please enable them in Settings to continue.");
+                if (permissionIcon != null) permissionIcon.setImageResource(android.R.drawable.ic_dialog_alert);
+                if (permissionAction != null) {
+                    permissionAction.setText("Open Settings");
+                    permissionAction.setOnClickListener(v -> permissionManager.openAppSettings());
                 }
+                if (permissionSkip != null) permissionSkip.setVisibility(View.GONE);
             } else {
-                // Update the dynamic steps
                 updatePermissionStepUI();
             }
         }
     }
 
     private void updatePermissionStepUI() {
-        int totalSteps = 3;
-        permissionProgressBar.setMax(totalSteps);
+        if (permissionProgressBar != null) permissionProgressBar.setVisibility(View.VISIBLE);
+        if (permissionStepText != null) permissionStepText.setVisibility(View.VISIBLE);
 
-        // Stop video if it was playing
-        if (permissionVideo.isPlaying()) {
-            permissionVideo.pause();
-        }
+        boolean needsNotif = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permissionManager.hasPermission(Manifest.permission.POST_NOTIFICATIONS);
+        boolean needsLoc = !permissionManager.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION);
+        boolean needsUsage = !UsageStatsHelper.hasUsageAccessPermission(this) && !permissionManager.isUsageAccessSkipped();
 
-        // Step 1: Notifications & Activity Recognition
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permissionManager.hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-            setupStep(1, totalSteps, "Notifications",
+        int totalSteps = 0;
+        if (needsNotif) totalSteps++;
+        if (needsLoc) totalSteps++;
+        if (needsUsage) totalSteps++;
+        if (totalSteps == 0) totalSteps = 1;
+
+        if (permissionProgressBar != null) permissionProgressBar.setMax(totalSteps);
+
+        int currentStep = 1;
+        if (needsNotif) {
+            setupStep(currentStep, totalSteps, "Notifications",
                     "We need notifications to keep you updated on your timeline status.",
                     android.R.drawable.ic_dialog_info, false);
-        }
-        // Step 2: Foreground Location
-        else if (!permissionManager.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            setupStep(2, totalSteps, "Location Access",
-                    "Timeline needs location to track your visits while the app is open.",
+        } else if (needsLoc) {
+            setupStep(currentStep, totalSteps, "Location Access",
+                    "Trace needs location permissions to automatically track your daily movements and places.",
                     android.R.drawable.ic_menu_mylocation, false);
-        }
-        // Step 3: App Usage Access (Optional)
-        else if (!UsageStatsHelper.hasUsageAccessPermission(this) && !permissionManager.isUsageAccessSkipped()) {
-            setupStep(3, totalSteps, "App Usage Access",
-                    "Timeline can track your screen time and app usage statistics alongside location visits. This permission is optional.",
+        } else if (needsUsage) {
+            setupStep(currentStep, totalSteps, "App Usage Access",
+                    "Trace can track your screen time and app usage statistics alongside location visits. This permission is optional.",
                     android.R.drawable.ic_menu_recent_history, true);
         }
     }
 
     private void setupStep(int currentStep, int totalSteps, String title, String subtitle, int iconRes, boolean isOptional) {
-        permissionProgressBar.setProgress(currentStep, true);
-        permissionStepText.setText("Step " + currentStep + " of " + totalSteps);
+        if (permissionProgressBar != null) permissionProgressBar.setProgress(currentStep, true);
+        if (permissionStepText != null) permissionStepText.setText("Step " + currentStep + " of " + totalSteps);
+        if (permissionTitle != null) permissionTitle.setText(title);
+        if (permissionSubtitle != null) permissionSubtitle.setText(subtitle);
+        if (permissionIcon != null) permissionIcon.setImageResource(iconRes);
 
-        permissionTitle.setText(title);
-        permissionSubtitle.setText(subtitle);
-
-        // Show Icon, Hide Video
-        permissionVideoCard.setVisibility(View.GONE);
-        permissionIconCard.setVisibility(View.VISIBLE);
-        permissionIcon.setImageResource(iconRes);
-
-        permissionAction.setText("Grant Access");
-        if (isOptional) {
-            permissionAction.setOnClickListener(v -> UsageStatsHelper.openUsageAccessSettings(this));
-            if (permissionSkip != null) {
-                permissionSkip.setVisibility(View.VISIBLE);
-                permissionSkip.setOnClickListener(v -> {
-                    permissionManager.setUsageAccessSkipped(true);
-                    refreshPermissionUi(permissionManager.hasAllPermissions());
-                });
-            }
-        } else {
-            permissionAction.setOnClickListener(v -> requestPermissions());
-            if (permissionSkip != null) {
-                permissionSkip.setVisibility(View.GONE);
-            }
-        }
-    }
-
-    private void startTrackingService() {
-
-        Intent intent = new Intent(this, LocationService.class);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                this.startForegroundService(intent);
+        if (permissionAction != null) {
+            permissionAction.setText("Grant Access");
+            if (isOptional) {
+                permissionAction.setOnClickListener(v -> UsageStatsHelper.openUsageAccessSettings(this));
+                if (permissionSkip != null) {
+                    permissionSkip.setVisibility(View.VISIBLE);
+                    permissionSkip.setOnClickListener(v -> {
+                        permissionManager.setUsageAccessSkipped(true);
+                        refreshPermissionUi();
+                    });
+                }
             } else {
-                this.startService(intent);
+                permissionAction.setOnClickListener(v -> requestPermissions());
+                if (permissionSkip != null) {
+                    permissionSkip.setVisibility(View.GONE);
+                }
             }
-            Logger.saveLog(this, TAG + ": Tracking service started successfully.");
-        } catch (Throwable t) {
-            ErrorLogger.logError(this, TAG, "Error", t);
-            Logger.saveLog(this, TAG + ": Failed to start tracking service: " + t.getMessage());
         }
     }
 
-    public void navigateToScreenTimeStatistics() {
-        if (bottomNav != null) {
-            bottomNav.setSelectedItemId(R.id.nav_statistics);
-        }
-        if (statisticsFragment != null) {
-            statisticsFragment.selectScreenTimeTab();
-        }
+    private void select(int index) {
+        FragmentManager fm = getSupportFragmentManager();
+        JournalTab tab = (JournalTab) fm.findFragmentByTag(PAGES[index]);
+        FragmentTransaction tx = fm.beginTransaction().setReorderingAllowed(true);
+        Fragment old = fm.getPrimaryNavigationFragment();
+        if (old != null && old != tab) tx.hide(old).setMaxLifecycle(old, Lifecycle.State.CREATED);
+        if (tab == null) {
+            tab = JournalTab.create(PAGES[index]);
+            tx.add(R.id.journal_tab_host, tab, PAGES[index]);
+        } else tx.show(tab);
+        tx.setMaxLifecycle(tab, Lifecycle.State.RESUMED).setPrimaryNavigationFragment(tab).commitNow();
+        selected = index;
+        homeBack.setEnabled(index != 0);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        refreshPermissionUi();
+    }
+
+    public void showArchive() { navigation.setSelectedItemId(R.id.journal_you); }
+
+    private JournalTab currentTab() {
+        return (JournalTab) getSupportFragmentManager().getPrimaryNavigationFragment();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("tab", selected);
+        super.onSaveInstanceState(state);
     }
 
     public void navigateToDate(Date date) {
-        if (bottomNav != null) {
-            bottomNav.setSelectedItemId(R.id.nav_home);
-        }
-        if (homeFragment != null) {
-            homeFragment.setSelectedDate(date);
-        }
+        navigation.setSelectedItemId(R.id.journal_timeline);
+        currentTab().openDay(date.getTime());
     }
+
+    public void navigateToScreenTimeStatistics() { showArchive(); }
 }
