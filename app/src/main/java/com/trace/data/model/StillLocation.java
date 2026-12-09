@@ -11,14 +11,15 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
-import androidx.room.PrimaryKey;
 
+import com.trace.ui.general.ColorAndIcons;
 import com.trace.util.ErrorLogger;
 import com.trace.util.Logger;
 
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+
 @Entity(tableName = "still_locations",
         foreignKeys = @ForeignKey(
                 entity = Place.class,
@@ -27,14 +28,10 @@ import java.util.Objects;
                 onDelete = ForeignKey.SET_NULL
         )
 )
-public class StillLocation implements TimelineItem {
-    @PrimaryKey(autoGenerate = true)
-    private long id;
+public class StillLocation extends BaseActivity {
 
     private Double lat;
     private Double lng;
-    private Date startTimeDate;
-    private Date endTimeDate;
     private String wasSupposedToBeActivity;
 
     @ColumnInfo(index = true)
@@ -49,6 +46,29 @@ public class StillLocation implements TimelineItem {
     private String placeAddress;
     private String geofencePlaceId;
 
+    @Override
+    public int getColorRes() {
+        if (color != null) {
+            return color;
+        } else if (isStop) {
+            return com.trace.R.color.activity_stop;
+        } else if ("gym".equals(category)) {
+            return com.trace.R.color.gym;
+        } else {
+            int index = (int) (Math.abs(id) % ColorAndIcons.DEFAULT_COLORS.length);
+            return ColorAndIcons.DEFAULT_COLORS[index];
+        }
+    }
+
+    @Override
+    public int getIconRes() {
+        return ColorAndIcons.getStillIconRes(this);
+    }
+
+    @Override
+    public int getColor(Context context) {
+        return ColorAndIcons.getStillColor(this, context);
+    }
 
     public StillLocation copy() {
         StillLocation copy = new StillLocation();
@@ -91,7 +111,6 @@ public class StillLocation implements TimelineItem {
         this.geofencePlaceId = geofencePlaceId;
     }
 
-
     @Ignore
     private StillLocation originalStill;
 
@@ -101,14 +120,6 @@ public class StillLocation implements TimelineItem {
 
     public void setOriginalStill(StillLocation originalStill) {
         this.originalStill = originalStill;
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
     }
 
     public Double getLat() {
@@ -125,24 +136,6 @@ public class StillLocation implements TimelineItem {
 
     public void setLng(Double lng) {
         this.lng = lng;
-    }
-
-    @Override
-    public Date getStartTimeDate() {
-        return startTimeDate;
-    }
-
-    public void setStartTimeDate(Date startTimeDate) {
-        this.startTimeDate = startTimeDate;
-    }
-
-    @Override
-    public Date getEndTimeDate() {
-        return endTimeDate;
-    }
-
-    public void setEndTimeDate(Date endTimeDate) {
-        this.endTimeDate = endTimeDate;
     }
 
     public String getWasSupposedToBeActivity() {
@@ -204,9 +197,11 @@ public class StillLocation implements TimelineItem {
     public String getPlaceAddress() {
         return placeAddress;
     }
+
     public void setPlaceAddress(String placeAddress) {
         this.placeAddress = placeAddress;
     }
+
     public void setPlaceAddressAndUpdateCoordinates(String placeAddress, Context context) {
         if (context == null) return;
         Geocoder coder = new Geocoder(context);
@@ -216,11 +211,11 @@ public class StillLocation implements TimelineItem {
             if (addresses != null && !addresses.isEmpty()) {
                 double longitude = 0;
                 double latitude = 0;
-                for (Address add : addresses) {//TODO ACCOUNT FOR MULTIPLE DIFFRENT ADDRESS THAT COULD BE IN DIFFRENT COUNTRIES
+                for (Address add : addresses) {
                     longitude = add.getLongitude();
                     latitude = add.getLatitude();
                     Log.w(TAG, "found coordinates" + latitude + " " + longitude);
-                    break; //TODO REMOVE THIS BREAK
+                    break;
                 }
                 this.lng = longitude;
                 this.lat = latitude;
@@ -228,14 +223,12 @@ public class StillLocation implements TimelineItem {
                 String msg = String.format(TAG + "WARNING: No coordinates found for address: " + placeAddress);
                 Log.w(TAG, msg);
                 Logger.saveLog(context, msg);
-
             }
         } catch (Exception e) {
             ErrorLogger.logError(context, TAG, "Error", e);
             String msg = String.format(TAG + "ERROR: Cant find coordinates for still location ");
             Log.w(TAG, msg);
             Logger.saveLog(context, msg);
-            // In case of an exception, lat and lng will also not be updated.
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.trace.ui.home.sheet;
 
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -32,6 +33,8 @@ public class EditSleepSheet extends BottomSheetDialogFragment {
     private Date editedStartTime;
     private Date editedEndTime;
 
+    private Button btnStartDate;
+    private Button btnEndDate;
     private Button btnStartTime;
     private Button btnEndTime;
     private Button btnSave;
@@ -54,6 +57,8 @@ public class EditSleepSheet extends BottomSheetDialogFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        btnStartDate = view.findViewById(R.id.btnStartDate);
+        btnEndDate = view.findViewById(R.id.btnEndDate);
         btnStartTime = view.findViewById(R.id.btnStartTime);
         btnEndTime = view.findViewById(R.id.btnEndTime);
         btnSave = view.findViewById(R.id.btnSave);
@@ -63,6 +68,13 @@ public class EditSleepSheet extends BottomSheetDialogFragment {
         editedEndTime = sleep.getEndTime();
 
         updateTimeButtons();
+
+        if (btnStartDate != null) {
+            btnStartDate.setOnClickListener(v -> showDatePickerDialog(true));
+        }
+        if (btnEndDate != null) {
+            btnEndDate.setOnClickListener(v -> showDatePickerDialog(false));
+        }
 
         btnStartTime.setOnClickListener(v -> showTimePickerDialog(true));
         btnEndTime.setOnClickListener(v -> showTimePickerDialog(false));
@@ -94,17 +106,62 @@ public class EditSleepSheet extends BottomSheetDialogFragment {
     }
 
     private void updateTimeButtons() {
-        if (editedStartTime != null) {
-            btnStartTime.setText(UiFormatters.timeOnly(editedStartTime));
-        } else {
-            btnStartTime.setText("Not set");
+        if (btnStartDate != null) {
+            btnStartDate.setText(editedStartTime != null ? UiFormatters.dateOnly(editedStartTime) : "Not set");
+        }
+        if (btnStartTime != null) {
+            btnStartTime.setText(editedStartTime != null ? UiFormatters.timeOnly(editedStartTime) : "Not set");
         }
 
-        if (editedEndTime != null) {
-            btnEndTime.setText(UiFormatters.timeOnly(editedEndTime));
-        } else {
-            btnEndTime.setText("Not set");
+        if (btnEndDate != null) {
+            btnEndDate.setText(editedEndTime != null ? UiFormatters.dateOnly(editedEndTime) : "Not set");
         }
+        if (btnEndTime != null) {
+            btnEndTime.setText(editedEndTime != null ? UiFormatters.timeOnly(editedEndTime) : "Not set");
+        }
+    }
+
+    private void showDatePickerDialog(boolean isStart) {
+        Date baseDate = isStart ? editedStartTime : editedEndTime;
+        if (baseDate == null) baseDate = new Date();
+
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(baseDate);
+
+        DatePickerDialog picker = new DatePickerDialog(requireContext(), (view, year, month, dayOfMonth) -> {
+            if (isStart) {
+                long durationMs = (editedEndTime != null && editedStartTime != null)
+                        ? (editedEndTime.getTime() - editedStartTime.getTime())
+                        : -1;
+
+                Calendar startCal = Calendar.getInstance();
+                if (editedStartTime != null) {
+                    startCal.setTime(editedStartTime);
+                }
+                startCal.set(Calendar.YEAR, year);
+                startCal.set(Calendar.MONTH, month);
+                startCal.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                editedStartTime = startCal.getTime();
+
+                if (editedEndTime != null && durationMs > 0) {
+                    editedEndTime = new Date(editedStartTime.getTime() + durationMs);
+                }
+            } else {
+                Calendar endCal = Calendar.getInstance();
+                if (editedEndTime != null) {
+                    endCal.setTime(editedEndTime);
+                } else if (editedStartTime != null) {
+                    endCal.setTime(editedStartTime);
+                }
+                endCal.set(Calendar.YEAR, year);
+                endCal.set(Calendar.MONTH, month);
+                endCal.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                editedEndTime = endCal.getTime();
+            }
+
+            updateTimeButtons();
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+        picker.show();
     }
 
     private void showTimePickerDialog(boolean isStart) {

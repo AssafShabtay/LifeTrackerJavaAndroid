@@ -1,8 +1,10 @@
 package com.trace.data.model;
 
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
-import androidx.room.PrimaryKey;
+
+import com.trace.ui.general.ColorAndIcons;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -10,26 +12,73 @@ import java.util.List;
 import java.util.Objects;
 
 @Entity(tableName = "movement_activities")
-public class MovementActivity implements TimelineItem {
-    @PrimaryKey(autoGenerate = true)
-    private long id;
+public class MovementActivity extends BaseActivity {
 
+    @ColumnInfo(name = "activityTypeName")
     private String activityTypeName;
+
     private Double startLat;
     private Double startLng;
     private Double endLat;
     private Double endLng;
 
-    private Date startTimeDate;
-    private Date endTimeDate;
-
     @Ignore
     private List<StillLocation> stops = new ArrayList<>();
 
+    public MovementActivity() {
+    }
+
+    public MovementActivity(String activityTypeName) {
+        this.activityTypeName = activityTypeName;
+    }
+
+    public static MovementActivity createFromTypeName(String typeName) {
+        if (typeName == null) {
+            return new UnknownMovementActivity("Movement");
+        }
+        String lower = typeName.toLowerCase().trim();
+        if (lower.contains("walking") || lower.contains("foot")) {
+            return new WalkingActivity();
+        } else if (lower.contains("running")) {
+            return new RunningActivity();
+        } else if (lower.contains("cycling") || lower.contains("bicycle")) {
+            return new CyclingActivity();
+        } else if (lower.contains("driving") || lower.contains("vehicle")) {
+            return new DrivingActivity();
+        } else {
+            return new UnknownMovementActivity(typeName);
+        }
+    }
+
+    public String getActivityTypeName() {
+        return activityTypeName;
+    }
+
+    public void setActivityTypeName(String activityTypeName) {
+        this.activityTypeName = activityTypeName;
+    }
+
+    @Override
+    public int getColorRes() {
+        int[] colorAndIcon = ColorAndIcons.getMovementColorAndIcon(getActivityTypeName() != null ? getActivityTypeName() : "");
+        return colorAndIcon[0];
+    }
+
+    @Override
+    public int getIconRes() {
+        int[] colorAndIcon = ColorAndIcons.getMovementColorAndIcon(getActivityTypeName() != null ? getActivityTypeName() : "");
+        return colorAndIcon[1];
+    }
+
     public MovementActivity copy() {
-        MovementActivity copy = new MovementActivity();
+        MovementActivity copy = createFromTypeName(this.getActivityTypeName());
+        copyTo(copy);
+        return copy;
+    }
+
+    protected void copyTo(MovementActivity copy) {
         copy.id = this.id;
-        copy.activityTypeName = this.activityTypeName;
+        copy.activityTypeName = this.getActivityTypeName();
         copy.startLat = this.startLat;
         copy.startLng = this.startLng;
         copy.endLat = this.endLat;
@@ -45,35 +94,18 @@ public class MovementActivity implements TimelineItem {
             }
             copy.stops = copiedStops;
         }
-        return copy;
     }
 
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
+        if (!(o instanceof MovementActivity)) return false;
         MovementActivity that = (MovementActivity) o;
-        return id == that.id && Objects.equals(activityTypeName, that.activityTypeName) && Objects.equals(startLat, that.startLat) && Objects.equals(startLng, that.startLng) && Objects.equals(endLat, that.endLat) && Objects.equals(endLng, that.endLng) && Objects.equals(startTimeDate, that.startTimeDate) && Objects.equals(endTimeDate, that.endTimeDate) && Objects.equals(stops, that.stops);
+        return id == that.id && Objects.equals(getActivityTypeName(), that.getActivityTypeName()) && Objects.equals(startLat, that.startLat) && Objects.equals(startLng, that.startLng) && Objects.equals(endLat, that.endLat) && Objects.equals(endLng, that.endLng) && Objects.equals(startTimeDate, that.startTimeDate) && Objects.equals(endTimeDate, that.endTimeDate) && Objects.equals(stops, that.stops);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, activityTypeName, startLat, startLng, endLat, endLng, startTimeDate, endTimeDate, stops);
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
-    }
-
-    public String getActivityTypeName() {
-        return activityTypeName;
-    }
-
-    public void setActivityTypeName(String activityTypeName) {
-        this.activityTypeName = activityTypeName;
+        return Objects.hash(id, getActivityTypeName(), startLat, startLng, endLat, endLng, startTimeDate, endTimeDate, stops);
     }
 
     public Double getStartLat() {
@@ -106,22 +138,6 @@ public class MovementActivity implements TimelineItem {
 
     public void setEndLng(Double endLng) {
         this.endLng = endLng;
-    }
-
-    public Date getStartTimeDate() {
-        return startTimeDate;
-    }
-
-    public void setStartTimeDate(Date startTimeDate) {
-        this.startTimeDate = startTimeDate;
-    }
-
-    public Date getEndTimeDate() {
-        return endTimeDate;
-    }
-
-    public void setEndTimeDate(Date endTimeDate) {
-        this.endTimeDate = endTimeDate;
     }
 
     public List<StillLocation> getStops() {

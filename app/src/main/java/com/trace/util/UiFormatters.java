@@ -27,6 +27,12 @@ public class UiFormatters {
         return format.format(date);
     }
 
+    public static String dateOnly(Date date) {
+        if (date == null) return "—";
+        SimpleDateFormat format = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
+        return format.format(date);
+    }
+
     public static String duration(Date start, Date end) {
         if (start == null) return "—";
 

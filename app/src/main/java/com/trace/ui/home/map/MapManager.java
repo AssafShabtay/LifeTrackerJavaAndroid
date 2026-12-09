@@ -367,7 +367,7 @@ public class MapManager implements OnMapReadyCallback {
 
         LatLngBounds.Builder builder = new LatLngBounds.Builder();
         boolean hasPoints = false;
-        int color = getMovementColor(movement.getActivityTypeName());
+        int color = movement.getColor(fragment.requireContext());
 
         // Add marker for start position
         if (movement.getStartLat() != null && movement.getStartLng() != null) {
@@ -375,7 +375,7 @@ public class MapManager implements OnMapReadyCallback {
 
             BitmapDescriptor icon;
             if (useIcon) {
-                icon = getMarkerIcon(null, getMovementIconRes(movement.getActivityTypeName()), color);
+                icon = getMarkerIcon(null, movement.getIconRes(), color);
             } else {
                 icon = getMarkerIcon(number, null, color);
             }
@@ -441,7 +441,7 @@ public class MapManager implements OnMapReadyCallback {
 
             BitmapDescriptor icon;
             if (useIcon) {
-                icon = getMarkerIcon(null, getMovementIconRes(movement.getActivityTypeName()), color);
+                icon = getMarkerIcon(null, movement.getIconRes(), color);
             } else {
                 icon = getMarkerIcon(number,null, color);
             }

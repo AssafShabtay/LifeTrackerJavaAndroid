@@ -143,14 +143,11 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
             stillHolder.itemDuration.setText(UiFormatters.duration(still.getStartTimeDate(), still.getEndTimeDate()));
 
             // Icon
-            int iconXml = R.drawable.ic_still;
-            if (still.getIcon() != null) {
-                iconXml = getStillIconRes(still);
-            }
+            int iconXml = still.getIconRes();
             stillHolder.itemIcon.setImageResource(iconXml);
 
             // Apply colors
-            int stillColor = getStillColor(still, stillHolder.itemView.getContext());
+            int stillColor = still.getColor(stillHolder.itemView.getContext());
             stillHolder.itemTitle.setTextColor(stillColor);
             stillHolder.itemIcon.setColorFilter(stillColor);
             stillHolder.iconContainer.setCardBackgroundColor(stillColor & 0x20FFFFFF);
@@ -228,13 +225,9 @@ public class TimelineAdapter extends ListAdapter<TimelineItem, RecyclerView.View
 
             movementHolder.itemDuration.setText(UiFormatters.duration(movement.getStartTimeDate(), movement.getEndTimeDate()));
 
-            // Get movement color and icon
-            int[] colorAndIcon = getMovementColorAndIcon(type.toLowerCase());
-            int colorRes = colorAndIcon[0];
-            int iconRes = colorAndIcon[1];
-
-            // Color and icon
-            int movementColor = ContextCompat.getColor(movementHolder.itemView.getContext(), colorRes);
+            // Get movement color and icon polymorphically
+            int iconRes = movement.getIconRes();
+            int movementColor = movement.getColor(movementHolder.itemView.getContext());
             if (movementHolder.lineDot.getBackground() != null) {
                 DrawableCompat.setTint(movementHolder.lineDot.getBackground().mutate(), movementColor);
             }

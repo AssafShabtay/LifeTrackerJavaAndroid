@@ -3,6 +3,7 @@ package com.trace.ui.home.sheet;
 import com.trace.ui.home.map.MapPickerActivity;
 
 import android.app.Activity;
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -82,7 +83,7 @@ public abstract class BaseStillActivitySheet extends BottomSheetDialogFragment {
     protected AutoCompleteTextView etAddress;
     protected AutoCompleteTextView actvCategory;
     protected TextView tvAddressStatus;
-    protected Button btnStartTime, btnEndTime;
+    protected Button btnStartDate, btnEndDate, btnStartTime, btnEndTime;
     protected View btnSave;
 
     protected View layoutIconPicker;
@@ -143,6 +144,8 @@ public abstract class BaseStillActivitySheet extends BottomSheetDialogFragment {
         etAddress = view.findViewById(R.id.etAddress);
         actvCategory = view.findViewById(R.id.actvCategory);
         tvAddressStatus = view.findViewById(R.id.tvAddressStatus);
+        btnStartDate = view.findViewById(R.id.btnStartDate);
+        btnEndDate = view.findViewById(R.id.btnEndDate);
         btnStartTime = view.findViewById(R.id.btnStartTime);
         btnEndTime = view.findViewById(R.id.btnEndTime);
 
@@ -172,6 +175,13 @@ public abstract class BaseStillActivitySheet extends BottomSheetDialogFragment {
         // Set up icon picker
         if (layoutIconPicker != null) {
             layoutIconPicker.setOnClickListener(v -> showIconPickerDialog());
+        }
+
+        if (btnStartDate != null) {
+            btnStartDate.setOnClickListener(v -> showDatePickerDialog(true));
+        }
+        if (btnEndDate != null) {
+            btnEndDate.setOnClickListener(v -> showDatePickerDialog(false));
         }
 
         btnStartTime.setOnClickListener(v -> showTimePickerDialog(true));
@@ -561,16 +571,69 @@ public abstract class BaseStillActivitySheet extends BottomSheetDialogFragment {
     }
 
     protected void updateTimeButtons() {
+        if (btnStartDate != null) {
+            btnStartDate.setText(editedStartTime != null ? UiFormatters.dateOnly(editedStartTime) : "Select Date");
+        }
         btnStartTime.setText("Start: " + UiFormatters.timeOnly(editedStartTime));
-        btnEndTime.setText("End: " + UiFormatters.timeOnly(editedEndTime));
 
         boolean isOngoing = (editedEndTime == null);
+        if (btnEndDate != null) {
+            btnEndDate.setText(isOngoing ? "Ongoing" : UiFormatters.dateOnly(editedEndTime));
+            btnEndDate.setEnabled(!isOngoing);
+            btnEndDate.setAlpha(isOngoing ? 0.5f : 1.0f);
+        }
+        btnEndTime.setText("End: " + UiFormatters.timeOnly(editedEndTime));
         btnEndTime.setEnabled(!isOngoing);
         if (isOngoing) {
             btnEndTime.setAlpha(0.5f);
         } else {
             btnEndTime.setAlpha(1.0f);
         }
+    }
+
+    protected void showDatePickerDialog(boolean isStart) {
+        if (!isStart && editedEndTime == null) return;
+
+        Date baseDate = isStart ? editedStartTime : editedEndTime;
+        if (baseDate == null) baseDate = new Date();
+
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(baseDate);
+
+        DatePickerDialog picker = new DatePickerDialog(requireContext(), (view, year, month, dayOfMonth) -> {
+            if (isStart) {
+                long durationMs = (editedEndTime != null && editedStartTime != null)
+                        ? (editedEndTime.getTime() - editedStartTime.getTime())
+                        : -1;
+
+                Calendar startCal = Calendar.getInstance();
+                if (editedStartTime != null) {
+                    startCal.setTime(editedStartTime);
+                }
+                startCal.set(Calendar.YEAR, year);
+                startCal.set(Calendar.MONTH, month);
+                startCal.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                editedStartTime = startCal.getTime();
+
+                if (editedEndTime != null && durationMs > 0) {
+                    editedEndTime = new Date(editedStartTime.getTime() + durationMs);
+                }
+            } else {
+                Calendar endCal = Calendar.getInstance();
+                if (editedEndTime != null) {
+                    endCal.setTime(editedEndTime);
+                } else if (editedStartTime != null) {
+                    endCal.setTime(editedStartTime);
+                }
+                endCal.set(Calendar.YEAR, year);
+                endCal.set(Calendar.MONTH, month);
+                endCal.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+                editedEndTime = endCal.getTime();
+            }
+
+            updateTimeButtons();
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+        picker.show();
     }
 
     protected void showTimePickerDialog(boolean isStart) {
